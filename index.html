@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paul Dominic Syparrado — Full-Stack Developer</title>
+  <meta name="description" content="Portfolio of Paul Dominic Syparrado — full-stack developer building web apps, ML systems, and mobile experiences with React, Next.js, Node, and Python." />
+  <link rel="icon" href="assets/avatar.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- animated background -->
+  <div class="bg-grid" aria-hidden="true"></div>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <!-- nav -->
+  <header class="nav" id="nav">
+    <a href="#top" class="nav__brand">PD<span>.</span></a>
+    <nav class="nav__links">
+      <a href="#about">About</a>
+      <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <a class="nav__cta" href="https://github.com/Liopauld" target="_blank" rel="noopener">GitHub ↗</a>
+  </header>
+
+  <main id="top">
+    <!-- hero -->
+    <section class="hero">
+      <div class="hero__inner reveal">
+        <img class="hero__avatar" src="assets/avatar.png" alt="Paul Dominic Syparrado" />
+        <p class="hero__eyebrow">Full-Stack Developer · Philippines</p>
+        <h1 class="hero__title">Paul Dominic<br /><span>Syparrado</span></h1>
+        <p class="hero__lede">
+          I build end-to-end web applications — from React &amp; Next.js front-ends to
+          Node and Python back-ends, with a soft spot for machine-learning features and
+          mobile-ready experiences.
+        </p>
+        <div class="hero__actions">
+          <a class="btn btn--primary" href="#projects">View my work</a>
+          <a class="btn btn--ghost" href="mailto:paulrainiel01@gmail.com">Get in touch</a>
+        </div>
+        <div class="hero__stats" id="stats">
+          <div class="stat"><span class="stat__num" id="statRepos" data-count="0">0</span><span class="stat__label">Public repos</span></div>
+          <div class="stat"><span class="stat__num" id="statLangs" data-count="0">0</span><span class="stat__label">Languages</span></div>
+          <div class="stat"><span class="stat__num" id="statFeatured" data-count="0">0</span><span class="stat__label">Featured builds</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- about -->
+    <section class="section" id="about">
+      <div class="section__head reveal">
+        <span class="section__kicker">01 — About</span>
+        <h2 class="section__title">A builder who ships full products</h2>
+      </div>
+      <div class="about reveal">
+        <p>
+          I'm a full-stack developer who enjoys taking an idea all the way from a blank
+          repo to a working product. My projects span playful full-stack apps, real-world
+          marketplaces, academic scheduling systems, and applied machine learning.
+        </p>
+        <p>
+          Recently I've been working with <strong>React 18 + Vite</strong>,
+          <strong>Next.js</strong>, and <strong>TypeScript</strong> on the front end, backed by
+          <strong>Node/Express</strong> and <strong>FastAPI</strong> services talking to
+          <strong>MongoDB</strong>, <strong>PostgreSQL</strong>, and <strong>MySQL</strong>.
+          I've shipped background job pipelines with BullMQ + Redis, wrapped web apps into
+          native mobile with Capacitor, and trained ML models for real predictions.
+        </p>
+      </div>
+    </section>
+
+    <!-- projects -->
+    <section class="section" id="projects">
+      <div class="section__head reveal">
+        <span class="section__kicker">02 — Projects</span>
+        <h2 class="section__title">Selected work</h2>
+        <p class="source-note" id="sourceNote">Loading repositories from GitHub…</p>
+      </div>
+
+      <div class="filters reveal" id="filters">
+        <button class="chip is-active" data-filter="all">All</button>
+        <button class="chip" data-filter="fullstack">Full-Stack</button>
+        <button class="chip" data-filter="ml">Machine Learning</button>
+        <button class="chip" data-filter="mobile">Mobile</button>
+      </div>
+
+      <div class="grid" id="projectGrid">
+        <div class="card card--skeleton"></div>
+        <div class="card card--skeleton"></div>
+        <div class="card card--skeleton"></div>
+      </div>
+    </section>
+
+    <!-- skills -->
+    <section class="section" id="skills">
+      <div class="section__head reveal">
+        <span class="section__kicker">03 — Skills</span>
+        <h2 class="section__title">Tools I reach for</h2>
+      </div>
+      <div class="skills reveal" id="skills-grid"><!-- injected by script.js --></div>
+    </section>
+
+    <!-- contact -->
+    <section class="section section--contact" id="contact">
+      <div class="contact reveal">
+        <span class="section__kicker">04 — Contact</span>
+        <h2 class="contact__title">Let's build something.</h2>
+        <p class="contact__lede">
+          Open to collaboration, freelance work, and new opportunities.
+          The fastest way to reach me is email.
+        </p>
+        <div class="contact__links">
+          <a class="btn btn--primary" href="mailto:paulrainiel01@gmail.com">paulrainiel01@gmail.com</a>
+          <a class="btn btn--ghost" href="https://github.com/Liopauld" target="_blank" rel="noopener">github.com/Liopauld</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>© <span id="year"></span> Paul Dominic Syparrado — Built from my GitHub.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
