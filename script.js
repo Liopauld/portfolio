@@ -113,6 +113,32 @@ async function fetchRepos() {
   return res.json();
 }
 
+/* Cache the raw API response in localStorage so reloads are instant and a
+   rate-limit / offline blip still shows real data instead of the static
+   fallback. */
+const CACHE_KEY = `gh-repos:${GH_USER}`;
+const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+
+function readCache() {
+  try {
+    const raw = localStorage.getItem(CACHE_KEY);
+    if (!raw) return null;
+    const { at, data } = JSON.parse(raw);
+    if (!Array.isArray(data)) return null;
+    return { data, fresh: Date.now() - at < CACHE_TTL };
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(data) {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
+  } catch {
+    /* storage full or unavailable — non-fatal */
+  }
+}
+
 // Turn raw API repos into the shape the renderer wants.
 function buildProjects(raw) {
   const projects = raw
@@ -252,9 +278,104 @@ function setupReveal() {
 
 function setupNav() {
   const nav = document.getElementById("nav");
-  const onScroll = () => nav.classList.toggle("is-scrolled", window.scrollY > 24);
+  const bar = document.getElementById("scrollProgress");
+  const onScroll = () => {
+    const y = window.scrollY;
+    nav.classList.toggle("is-scrolled", y > 24);
+    if (bar) {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      bar.style.width = `${max > 0 ? (y / max) * 100 : 0}%`;
+    }
+  };
   window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
   onScroll();
+}
+
+// Light/dark toggle. Persists choice in localStorage, defaults to the OS theme.
+function setupTheme() {
+  const root = document.documentElement;
+  const toggle = document.getElementById("themeToggle");
+  const icon = document.getElementById("themeIcon");
+  const meta = document.getElementById("themeColorMeta");
+  const COLORS = { dark: "#0a0b0f", light: "#f7f8fc" };
+
+  const saved = localStorage.getItem("theme");
+  const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
+  let theme = saved || (prefersLight ? "light" : "dark");
+
+  const apply = (t) => {
+    root.setAttribute("data-theme", t);
+    if (icon) icon.textContent = t === "light" ? "☀️" : "🌙";
+    if (meta) meta.setAttribute("content", COLORS[t]);
+  };
+  apply(theme);
+
+  toggle?.addEventListener("click", () => {
+    theme = theme === "light" ? "dark" : "light";
+    localStorage.setItem("theme", theme);
+    apply(theme);
+  });
+}
+
+// Hamburger menu for narrow screens.
+function setupMobileNav() {
+  const btn = document.getElementById("navToggle");
+  const links = document.getElementById("navLinks");
+  if (!btn || !links) return;
+
+  const setOpen = (open) => {
+    links.classList.toggle("is-open", open);
+    btn.classList.toggle("is-open", open);
+    btn.setAttribute("aria-expanded", String(open));
+    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+  };
+
+  btn.addEventListener("click", () => setOpen(!links.classList.contains("is-open")));
+  links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+}
+
+// Highlights the nav link whose section is currently in view.
+function setupScrollSpy() {
+  const links = new Map(
+    [...document.querySelectorAll('.nav__links a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
+  );
+  const sections = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
+  if (!sections.length) return;
+
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      links.forEach((a) => a.classList.remove("is-active"));
+      links.get(entry.target.id)?.classList.add("is-active");
+    });
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  sections.forEach((s) => io.observe(s));
+}
+
+// Copy email to clipboard with a transient "Copied!" state.
+function setupCopyEmail() {
+  const btn = document.getElementById("copyEmail");
+  const label = document.getElementById("copyEmailLabel");
+  if (!btn || !label) return;
+  const email = btn.dataset.email;
+  const original = label.textContent;
+
+  btn.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+    } catch {
+      window.location.href = `mailto:${email}`;
+      return;
+    }
+    label.textContent = "Copied to clipboard ✓";
+    btn.classList.add("is-copied");
+    setTimeout(() => {
+      label.textContent = original;
+      btn.classList.remove("is-copied");
+    }, 1600);
+  });
 }
 
 // Animates any .stat__num once it scrolls into view, reading its data-count.
@@ -282,34 +403,56 @@ function setupCounters() {
 /* ---------------------------------------------------------------
    Init
 ----------------------------------------------------------------*/
+// Render one batch of raw API repos: cards, stats, and source note.
+function paint(raw, note) {
+  const projects = buildProjects(raw);
+  const owned = raw.filter((r) => !r.fork && !r.archived);
+  const langs = new Set(owned.map((r) => r.language).filter(Boolean));
+  renderStats({
+    repoCount: owned.length,
+    langCount: langs.size,
+    featuredCount: projects.filter((p) => p.featured).length,
+  });
+  renderProjects(projects);
+  setSourceNote(note || `Live from GitHub · @${GH_USER} · ${projects.length} projects`);
+  return projects;
+}
+
 async function init() {
   renderSkills();
   setupFilters();
   setupNav();
+  setupTheme();
+  setupMobileNav();
+  setupScrollSpy();
+  setupCopyEmail();
   document.getElementById("year").textContent = new Date().getFullYear();
 
-  let projects, note;
-  try {
-    const raw = await fetchRepos();
-    projects = buildProjects(raw);
-
-    const owned = raw.filter((r) => !r.fork && !r.archived);
-    const langs = new Set(owned.map((r) => r.language).filter(Boolean));
-    renderStats({
-      repoCount: owned.length,
-      langCount: langs.size,
-      featuredCount: projects.filter((p) => p.featured).length,
-    });
-    note = `Live from GitHub · @${GH_USER} · ${projects.length} projects`;
-  } catch (err) {
-    projects = FALLBACK.map((p) => ({ ...p, featured: true, categories: p.categories || [], tags: p.tags || [] }));
-    renderStats({ repoCount: 13, langCount: 3, featuredCount: FALLBACK.length });
-    setSourceNote("Showing a cached snapshot — GitHub API was unreachable.", true);
-    note = null;
+  // Show cached repos immediately (if any), then refresh from the network.
+  const cached = readCache();
+  let painted = false;
+  if (cached) {
+    paint(cached.data, cached.fresh ? null : `Cached · @${GH_USER} · refreshing…`);
+    painted = true;
   }
 
-  renderProjects(projects);
-  if (note) setSourceNote(note);
+  try {
+    const raw = await fetchRepos();
+    writeCache(raw);
+    paint(raw);
+  } catch (err) {
+    if (!painted) {
+      // No network AND no cache — fall back to the static snapshot.
+      const projects = FALLBACK.map((p) => ({ ...p, featured: true, categories: p.categories || [], tags: p.tags || [] }));
+      renderStats({ repoCount: 13, langCount: 3, featuredCount: FALLBACK.length });
+      renderProjects(projects);
+      setSourceNote("Showing a cached snapshot — GitHub API was unreachable.", true);
+    } else if (!cached.fresh) {
+      setSourceNote(`Showing cached data — GitHub API was unreachable.`, true);
+    } else {
+      setSourceNote(`Live from GitHub · @${GH_USER} · cached`);
+    }
+  }
 
   // These depend on rendered content, so run them last.
   setupReveal();

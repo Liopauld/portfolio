@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Paul Dominic Syparrado — Résumé</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a1d29;
+      --soft: #4b5266;
+      --faint: #7c8397;
+      --accent: #5563e6;
+      --accent-2: #0a9d7d;
+      --line: #e2e6ef;
+      --page: 780px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      background: #eef1f8;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      padding: 32px 16px;
+    }
+    .sheet {
+      max-width: var(--page);
+      margin: 0 auto;
+      background: #fff;
+      padding: 46px 52px;
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(20,22,31,0.12);
+    }
+    h1, h2, h3, .name { font-family: "Space Grotesk", sans-serif; }
+
+    /* header */
+    .head { border-bottom: 2px solid var(--line); padding-bottom: 20px; margin-bottom: 22px; }
+    .name { font-size: 2.1rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; }
+    .role { color: var(--accent); font-weight: 600; font-size: 1.02rem; margin-top: 4px; }
+    .contact {
+      display: flex; flex-wrap: wrap; gap: 6px 18px;
+      margin-top: 12px; font-size: 0.86rem; color: var(--soft);
+    }
+    .contact a { color: var(--soft); text-decoration: none; }
+    .contact a:hover { color: var(--accent); }
+
+    /* sections */
+    section { margin-top: 22px; }
+    .sec-title {
+      font-size: 0.8rem; font-weight: 600; letter-spacing: 0.12em;
+      text-transform: uppercase; color: var(--accent-2);
+      margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line);
+    }
+    p.lede { color: var(--soft); font-size: 0.95rem; }
+
+    /* skills */
+    .skills-grid { display: grid; grid-template-columns: 130px 1fr; gap: 8px 16px; font-size: 0.9rem; }
+    .skills-grid dt { font-weight: 600; color: var(--ink); }
+    .skills-grid dd { color: var(--soft); }
+
+    /* items (projects / education) */
+    .item { margin-bottom: 15px; }
+    .item:last-child { margin-bottom: 0; }
+    .item__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+    .item__title { font-size: 1rem; font-weight: 600; }
+    .item__title a { color: inherit; text-decoration: none; }
+    .item__title a:hover { color: var(--accent); }
+    .item__meta { font-size: 0.8rem; color: var(--faint); white-space: nowrap; }
+    .item__org { font-size: 0.88rem; color: var(--accent); font-weight: 500; }
+    .item__desc { font-size: 0.9rem; color: var(--soft); margin-top: 3px; }
+    .item__tech { font-size: 0.78rem; color: var(--faint); margin-top: 4px; }
+
+    .print-hint {
+      max-width: var(--page); margin: 16px auto 0; text-align: center;
+      font-size: 0.82rem; color: #6b7186;
+    }
+    .print-hint button {
+      font: inherit; font-size: 0.82rem; cursor: pointer; color: #fff;
+      background: var(--accent); border: 0; border-radius: 8px; padding: 8px 16px;
+    }
+
+    @media print {
+      body { background: #fff; padding: 0; }
+      .sheet { box-shadow: none; border-radius: 0; max-width: none; padding: 0; }
+      .print-hint { display: none; }
+      a { color: var(--ink); }
+    }
+    @page { margin: 14mm; }
+  </style>
+</head>
+<body>
+  <div class="sheet">
+    <header class="head">
+      <div class="name">Paul Dominic A. Syparrado</div>
+      <div class="role">Student &amp; Full-Stack Developer</div>
+      <div class="contact">
+        <span>Taguig City, Philippines</span>
+        <a href="mailto:paulrainiel01@gmail.com">paulrainiel01@gmail.com</a>
+        <a href="mailto:pauldominic.syparrado@tup.edu.ph">pauldominic.syparrado@tup.edu.ph</a>
+        <a href="https://github.com/Liopauld">github.com/Liopauld</a>
+        <a href="https://liopauld.github.io/portfolio/">liopauld.github.io/portfolio</a>
+      </div>
+    </header>
+
+    <section>
+      <div class="sec-title">Summary</div>
+      <p class="lede">
+        Student and full-stack developer who takes ideas from a blank repo to a working
+        product. Comfortable across React &amp; Next.js front-ends, Node/Express and
+        FastAPI back-ends, and relational and document databases — with hands-on
+        experience in machine-learning features and mobile-ready builds.
+      </p>
+    </section>
+
+    <section>
+      <div class="sec-title">Skills</div>
+      <dl class="skills-grid">
+        <dt>Languages</dt><dd>JavaScript, TypeScript, Python</dd>
+        <dt>Front-end</dt><dd>React 18, Next.js, Vite, Tailwind CSS, HTML/CSS</dd>
+        <dt>Back-end</dt><dd>Node.js, Express, FastAPI, REST APIs, JWT auth, BullMQ + Redis</dd>
+        <dt>Databases</dt><dd>MongoDB, PostgreSQL, MySQL, Prisma</dd>
+        <dt>ML &amp; Data</dt><dd>Applied machine learning, model training &amp; inference</dd>
+        <dt>Tooling</dt><dd>Docker, Capacitor (native mobile), Git &amp; GitHub</dd>
+      </dl>
+    </section>
+
+    <section>
+      <div class="sec-title">Selected Projects</div>
+
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title"><a href="https://github.com/Liopauld/HeyFutureJasmine">HeyFutureJasmine</a></span>
+          <span class="item__meta">Full-Stack</span>
+        </div>
+        <p class="item__desc">A themed time-capsule app: write letters to your future self or partner, seal them, and have them delivered on a chosen day — with reliable timed delivery even without Redis.</p>
+        <p class="item__tech">React · Vite · Express · MongoDB · BullMQ · Redis</p>
+      </div>
+
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title"><a href="https://github.com/Liopauld/chiliscope">ChiliScope</a></span>
+          <span class="item__meta">Machine Learning</span>
+        </div>
+        <p class="item__desc">An ML system that reads chili-flower morphology to predict fruit heat levels before maturation, giving growers early, data-driven decisions.</p>
+        <p class="item__tech">FastAPI · Python · React · MongoDB · Docker</p>
+      </div>
+
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title"><a href="https://github.com/Liopauld/CircuitVision">CircuitVision</a></span>
+          <span class="item__meta">Mobile / Full-Stack</span>
+        </div>
+        <p class="item__desc">A student-focused marketplace for electronics (ESP32, Raspberry Pi, Arduino) with a mock wallet, role-based access, and an admin console — wrappable into a native app.</p>
+        <p class="item__tech">React · Capacitor · Express · MongoDB · JWT</p>
+      </div>
+
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title"><a href="https://github.com/Liopauld/ITLec">ITPathfinder</a></span>
+          <span class="item__meta">Full-Stack</span>
+        </div>
+        <p class="item__desc">An AI career-guidance platform with personalized IT recommendations, gamified learning tracks, and AI feedback — built as a Yarn-workspaces monorepo.</p>
+        <p class="item__tech">Next.js · Express · Prisma · PostgreSQL · TypeScript</p>
+      </div>
+
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title"><a href="https://github.com/Liopauld/schedease">SchedEase</a></span>
+          <span class="item__meta">Full-Stack</span>
+        </div>
+        <p class="item__desc">An automated class-and-room scheduling system for academic institutions, with role-based dashboards for administrators, instructors, and students.</p>
+        <p class="item__tech">React · TypeScript · Express · MySQL · JWT</p>
+      </div>
+    </section>
+
+    <section>
+      <div class="sec-title">Education</div>
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title">Technological University of the Philippines — Taguig</span>
+          <span class="item__meta">Present</span>
+        </div>
+        <p class="item__org">College · Information Technology</p>
+        <p class="item__desc">Western Bicutan, Taguig City. Coursework in software engineering, databases, and systems analysis, applied to real full-stack projects.</p>
+      </div>
+      <div class="item">
+        <div class="item__head">
+          <span class="item__title">Taguig Science High School</span>
+          <span class="item__meta">Senior High</span>
+        </div>
+        <p class="item__org">STEM</p>
+        <p class="item__desc">San Miguel, Taguig City.</p>
+      </div>
+    </section>
+  </div>
+
+  <p class="print-hint">
+    Tip: <button onclick="window.print()">Save as PDF</button> — choose “Save as PDF” as the destination.
+  </p>
+</body>
+</html>

@@ -5,13 +5,52 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Paul Dominic Syparrado — Student & Full-Stack Developer</title>
   <meta name="description" content="Portfolio of Paul Dominic Syparrado — student and full-stack developer building web apps, ML systems, and mobile experiences with React, Next.js, Node, and Python." />
+  <meta name="author" content="Paul Dominic Syparrado" />
+  <meta name="theme-color" content="#0a0b0f" id="themeColorMeta" />
+  <link rel="canonical" href="https://liopauld.github.io/portfolio/" />
+
+  <!-- Open Graph -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Paul Dominic Syparrado" />
+  <meta property="og:title" content="Paul Dominic Syparrado — Student & Full-Stack Developer" />
+  <meta property="og:description" content="Full-stack developer building web apps, ML systems, and mobile experiences with React, Next.js, Node, and Python." />
+  <meta property="og:url" content="https://liopauld.github.io/portfolio/" />
+  <meta property="og:image" content="https://liopauld.github.io/portfolio/assets/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Paul Dominic Syparrado — Student & Full-Stack Developer" />
+  <meta name="twitter:description" content="Full-stack developer building web apps, ML systems, and mobile experiences with React, Next.js, Node, and Python." />
+  <meta name="twitter:image" content="https://liopauld.github.io/portfolio/assets/og.png" />
+
   <link rel="icon" href="assets/avatar.png" />
+  <link rel="apple-touch-icon" href="assets/avatar.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="styles.css" />
+
+  <!-- Structured data -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "name": "Paul Dominic Syparrado",
+    "jobTitle": "Student & Full-Stack Developer",
+    "url": "https://liopauld.github.io/portfolio/",
+    "email": "mailto:paulrainiel01@gmail.com",
+    "nationality": "Filipino",
+    "sameAs": ["https://github.com/Liopauld"],
+    "knowsAbout": ["React", "Next.js", "TypeScript", "Node.js", "Python", "FastAPI", "Machine Learning"]
+  }
+  </script>
 </head>
 <body>
+  <!-- scroll progress -->
+  <div class="scroll-progress" id="scrollProgress" aria-hidden="true"></div>
+
   <!-- animated background -->
   <div class="bg-grid" aria-hidden="true"></div>
   <div class="bg-glow" aria-hidden="true"></div>
@@ -19,13 +58,22 @@
   <!-- nav -->
   <header class="nav" id="nav">
     <a href="#top" class="nav__brand">PD<span>.</span></a>
-    <nav class="nav__links">
+    <nav class="nav__links" id="navLinks">
       <a href="#about">About</a>
+      <a href="#experience">Experience</a>
       <a href="#projects">Projects</a>
       <a href="#skills">Skills</a>
       <a href="#contact">Contact</a>
     </nav>
-    <a class="nav__cta" href="https://github.com/Liopauld" target="_blank" rel="noopener">GitHub ↗</a>
+    <div class="nav__actions">
+      <button class="nav__icon" id="themeToggle" type="button" aria-label="Toggle color theme">
+        <span id="themeIcon" aria-hidden="true">🌙</span>
+      </button>
+      <a class="nav__cta" href="https://github.com/Liopauld" target="_blank" rel="noopener">GitHub ↗</a>
+      <button class="nav__toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
   </header>
 
   <main id="top">
@@ -42,6 +90,7 @@
         </p>
         <div class="hero__actions">
           <a class="btn btn--primary" href="#projects">View my work</a>
+          <a class="btn btn--ghost" href="resume.html" target="_blank" rel="noopener">Résumé ↗</a>
           <a class="btn btn--ghost" href="mailto:paulrainiel01@gmail.com">Get in touch</a>
         </div>
         <div class="hero__stats" id="stats">
@@ -76,10 +125,47 @@
       </div>
     </section>
 
+    <!-- experience / education -->
+    <section class="section" id="experience">
+      <div class="section__head reveal">
+        <span class="section__kicker">02 — Journey</span>
+        <h2 class="section__title">Experience &amp; education</h2>
+      </div>
+      <ol class="timeline reveal">
+        <li class="timeline__item">
+          <div class="timeline__marker"></div>
+          <div class="timeline__body">
+            <span class="timeline__period">Present</span>
+            <h3 class="timeline__title">Building &amp; shipping personal projects</h3>
+            <p class="timeline__org">Self-directed · Philippines</p>
+            <p class="timeline__desc">Designing and shipping end-to-end web, ML, and mobile applications — from React &amp; Next.js front-ends to Node and FastAPI back-ends. Several are featured below.</p>
+          </div>
+        </li>
+        <li class="timeline__item">
+          <div class="timeline__marker"></div>
+          <div class="timeline__body">
+            <span class="timeline__period">College</span>
+            <h3 class="timeline__title">Technological University of the Philippines</h3>
+            <p class="timeline__org">Taguig Campus · Western Bicutan, Taguig City</p>
+            <p class="timeline__desc">Studying toward a degree in information technology — applying software-engineering, database, and systems-analysis coursework to real full-stack builds.</p>
+          </div>
+        </li>
+        <li class="timeline__item">
+          <div class="timeline__marker"></div>
+          <div class="timeline__body">
+            <span class="timeline__period">Senior High School</span>
+            <h3 class="timeline__title">Taguig Science High School</h3>
+            <p class="timeline__org">San Miguel, Taguig City</p>
+            <p class="timeline__desc">Science, technology, engineering, and mathematics track — where the interest in building software took hold.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
     <!-- projects -->
     <section class="section" id="projects">
       <div class="section__head reveal">
-        <span class="section__kicker">02 — Projects</span>
+        <span class="section__kicker">03 — Projects</span>
         <h2 class="section__title">Selected work</h2>
         <p class="source-note" id="sourceNote">Loading repositories from GitHub…</p>
       </div>
@@ -101,7 +187,7 @@
     <!-- skills -->
     <section class="section" id="skills">
       <div class="section__head reveal">
-        <span class="section__kicker">03 — Skills</span>
+        <span class="section__kicker">04 — Skills</span>
         <h2 class="section__title">Tools I reach for</h2>
       </div>
       <div class="skills reveal" id="skills-grid"><!-- injected by script.js --></div>
@@ -110,14 +196,16 @@
     <!-- contact -->
     <section class="section section--contact" id="contact">
       <div class="contact reveal">
-        <span class="section__kicker">04 — Contact</span>
+        <span class="section__kicker">05 — Contact</span>
         <h2 class="contact__title">Let's build something.</h2>
         <p class="contact__lede">
           Open to collaboration, freelance work, and new opportunities.
           The fastest way to reach me is email.
         </p>
         <div class="contact__links">
-          <a class="btn btn--primary" href="mailto:paulrainiel01@gmail.com">paulrainiel01@gmail.com</a>
+          <button class="btn btn--primary" id="copyEmail" type="button" data-email="paulrainiel01@gmail.com">
+            <span id="copyEmailLabel">paulrainiel01@gmail.com</span>
+          </button>
           <a class="btn btn--ghost" href="https://github.com/Liopauld" target="_blank" rel="noopener">github.com/Liopauld</a>
         </div>
       </div>
