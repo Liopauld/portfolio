@@ -15,16 +15,15 @@ fireworks. Static HTML, CSS and vanilla JS: no build step, no dependencies.
 
 - **Hero:** a layered skyline drawn in inline SVG (mountains, spires, pagodas,
   an elevated train, power lines, paper lanterns, a pine and a maple branch),
-  with a vertical Japanese line, 白紙から、完成まで。("From a blank page to finished.")
+  with a vertical line of Japanese text.
 - **Station-board ticker** of skills in English and Japanese.
 - **Work:** two live projects shown as large rows with their own scene art,
   [Arckairos](https://arckairos.vercel.app) and
   [HeyFutureJasmine](https://heyfuturejasmine-web.onrender.com). Under them,
   a filterable list of everything else, pulled live from GitHub.
 - **Journey, Stack and Contact**, each with a brush-stroke underline and a
-  large outlined kanji (作 work, 歩 journey, 技 stack).
-- **Buttons** carry a small kanji seal, like a hanko stamp (見 see, 文 letter,
-  開 open…). On hover the seal stamps red and an ink brush stroke sweeps in;
+  large outlined kanji.
+- **Buttons** carry a small kanji seal, like a hanko stamp. On hover the seal stamps red and an ink brush stroke sweeps in;
   on click a few maple leaves burst out.
 - **Résumé** (`resume.html`) in the same style, with a clean black-on-white
   print layout for "Save as PDF".
