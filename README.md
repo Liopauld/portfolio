@@ -1,61 +1,86 @@
-# Paul Dominic Syparrado — Portfolio
+<p align="center">
+  <img src="assets/banner.svg" alt="A Japanese city skyline at sunset with a red sun, a train and paper lanterns" width="100%" />
+</p>
 
-A fast, single-page developer portfolio that pulls my repositories **live from
-the GitHub REST API** ([@Liopauld](https://github.com/Liopauld)). No build step,
-no dependencies — just static HTML, CSS, and vanilla JS.
+# Paul Dominic Syparrado · Portfolio
+
+**Live at [liopauld.github.io/portfolio](https://liopauld.github.io/portfolio/)** · [Résumé](https://liopauld.github.io/portfolio/resume.html)
+
+A single-page developer portfolio set in a Japanese city at golden hour: cream
+paper, warm ink, one vermilion red, a big setting sun over layered rooftops.
+Light mode is the city at dusk; dark mode is the same city at night, with
+fireworks. Static HTML, CSS and vanilla JS: no build step, no dependencies.
+
+## What's on the page
+
+- **Hero:** a layered skyline drawn in inline SVG (mountains, spires, pagodas,
+  an elevated train, power lines, paper lanterns, a pine and a maple branch),
+  with a vertical Japanese line, 白紙から、完成まで。("From a blank page to finished.")
+- **Station-board ticker** of skills in English and Japanese.
+- **Work:** two live projects shown as large rows with their own scene art,
+  [Arckairos](https://arckairos.vercel.app) and
+  [HeyFutureJasmine](https://heyfuturejasmine-web.onrender.com). Under them,
+  a filterable list of everything else, pulled live from GitHub.
+- **Journey, Stack and Contact**, each with a brush-stroke underline and a
+  large outlined kanji (作 work, 歩 journey, 技 stack).
+- **Buttons** carry a small kanji seal, like a hanko stamp (見 see, 文 letter,
+  開 open…). On hover the seal stamps red and an ink brush stroke sweeps in;
+  on click a few maple leaves burst out.
+- **Résumé** (`resume.html`) in the same style, with a clean black-on-white
+  print layout for "Save as PDF".
+
+### Motion
+
+Drifting clouds, falling leaves, the passing train, swaying lanterns, gentle
+parallax, tilting project cards and a small red "sun" that follows the mouse.
+**Everything is switched off for visitors with `prefers-reduced-motion`**, and
+the cursor and tilt effects only apply with a mouse.
+
+### Theme
+
+Light or dark follows the system setting until the visitor picks one. The
+choice is saved in `localStorage` (`theme`) and applied before first paint, so
+there's no flash. Text colours meet WCAG 4.5:1 contrast in both themes.
 
 ## How the project list stays current
 
-`script.js` fetches `api.github.com/users/Liopauld/repos` on page load, then:
+`script.js` fetches `api.github.com/users/Liopauld/repos` (cached in
+`localStorage` for an hour), then:
 
-- drops forks, archived repos, and a `BLOCKLIST` (coursework / duplicates);
-- merges each repo with a `CURATED` override (polished description, badge,
-  category, custom tags) when one exists;
-- shows curated repos plus any repo that has a GitHub description, so a **new
-  repo appears automatically**;
-- falls back to a small cached list if the API is unreachable or rate-limited.
+- drops forks, archived repos and anything in `BLOCKLIST` (coursework, duplicates);
+- leaves out `FEATURED` repos, which already have their own rows;
+- merges each repo with a `CURATED` override (name, description, category, tags);
+- adds a **Live site** tag and link for repos in `LIVE`, with a separate *Code* button;
+- adds `EXTRA` entries for private projects that have a live site (Lumen School);
+- shows curated repos plus any repo with a GitHub description, so **new public
+  repos appear on their own**;
+- falls back to a saved list if GitHub can't be reached.
 
-Stars, primary language, and "updated N ago" are read live from the API.
-Only **public** repos appear (the API doesn't expose private ones), so private
-projects like HeyFutureJasmine won't show until they're made public.
+All text from the API is escaped before it's rendered.
 
 ## Structure
 
 ```
 portfolio/
-├── index.html      # markup + section structure
-├── styles.css      # all styling (dark theme, grid background, animations)
-├── script.js       # project/skill data + interactions
+├── index.html          # homepage, including the inline SVG scenes
+├── resume.html         # résumé, with its own print styles
+├── styles.css          # tokens, light/dark themes, layout, motion
+├── script.js           # live GitHub list, theme, menu, motion effects
+├── PRODUCT.md          # who the site is for and what it must say
+├── .impeccable/        # design brief for the homepage
 └── assets/
-    └── avatar.png  # profile image
+    ├── favicon.svg     # red sun over rooftops
+    └── banner.svg      # skyline banner used in the READMEs
 ```
 
-## Featured projects (curated)
-
-| Project          | What it is                                        | Stack | Visibility |
-| ---------------- | ------------------------------------------------- | ----- | ---------- |
-| ChiliScope       | ML system predicting chili heat from flowers      | FastAPI · Python · React | public |
-| CircuitVision    | Electronics marketplace (web + mobile via Capacitor) | React · Capacitor · Express | public |
-| ITPathfinder     | AI career-guidance platform (monorepo)            | Next.js · Prisma · PostgreSQL | public |
-| SchedEase        | Class & room scheduling with role-based dashboards | React · Express · MySQL | public |
-| HimigHub         | Music-focused web platform                        | React · Node | public |
-| HeyFutureJasmine | Themed time-capsule with timed letter delivery    | React · Express · MongoDB · BullMQ | **private** |
-| graphicore       | Browser-based graphics / image editor             | JavaScript · Canvas | **private** |
-
-Edit the `CURATED` and `SKILLS` objects in `script.js` to add or reorder work.
-Curated entries for private repos are kept ready — they'll appear the moment
-those repos are made public.
-
 ## Run locally
-
-Open `index.html` directly, or serve it:
 
 ```bash
 python3 -m http.server 8000   # then open http://localhost:8000
 ```
 
-## Deploy (GitHub Pages)
+## Deploy
 
-1. Push this folder to a repo (e.g. `Liopauld/portfolio`).
-2. **Settings → Pages → Source: `main` / root.**
-3. Your site goes live at `https://liopauld.github.io/portfolio/`.
+GitHub Pages serves the `main` branch root at
+`https://liopauld.github.io/portfolio/`. Push to `main` and it rebuilds in a
+minute or two.
