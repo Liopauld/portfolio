@@ -1,241 +1,193 @@
 /* ---------------------------------------------------------------
-   Portfolio — pulls repos LIVE from the GitHub REST API.
+   Portfolio: pulls public repos LIVE from the GitHub REST API.
 
-   How it works:
-   1. Fetch https://api.github.com/users/<GH_USER>/repos (one request).
-   2. Drop forks, archived repos, and anything in BLOCKLIST (coursework/dupes).
-   3. Merge each repo with a CURATED override (nice description, badge,
-      category, custom tags) when one exists.
-   4. Show curated repos + any other repo that has a GitHub description,
-      so brand-new repos appear automatically.
-   5. If the API fails (offline / rate-limited), fall back to FALLBACK
-      so the page always renders.
+   1. Fetch https://api.github.com/users/<GH_USER>/repos (one request,
+      cached in localStorage for an hour).
+   2. Drop forks, archived repos, and anything in BLOCKLIST.
+   3. Merge each repo with a CURATED override (display name, description,
+      category, tags) when one exists.
+   4. Show curated repos plus any repo with a GitHub description, so new
+      public repos appear on their own.
+   5. If the API fails and nothing is cached, render FALLBACK.
 
-   To feature a new repo, just add an entry to CURATED below — or push a
-   repo with a description and it shows up on its own.
+   Private work (Arckairos, Lumen School) can't come from the API, so it
+   lives as hand-written case studies in index.html.
 ----------------------------------------------------------------*/
 const GH_USER = "Liopauld";
 
-// Curated metadata, keyed by lowercased repo name. `order` sorts featured
-// repos to the front (lower = earlier).
+// Keyed by lowercased repo name. `order` sorts featured repos first.
 const CURATED = {
-  heyfuturejasmine: {
-    order: 1,
-    badge: "Full-Stack", kind: "fullstack", categories: ["fullstack"],
-    desc: "A One Piece–themed time-capsule for two: write letters to your future self or partner, seal them, and let them wash ashore on a chosen day — with reliable timed delivery even without Redis.",
-    tags: ["React", "Vite", "Express", "MongoDB", "BullMQ", "Redis"],
-  },
   chiliscope: {
-    order: 2,
-    badge: "Machine Learning", kind: "ml", categories: ["ml", "fullstack"],
-    desc: "An ML system that reads chili flower morphology to predict fruit heat levels before maturation — giving farmers and gardeners early, data-driven decisions.",
+    order: 1, displayName: "ChiliScope", categories: ["ml", "fullstack"], tag: "Machine learning",
+    desc: "Reads chili flower shape to predict how hot the fruit will be before it ripens, so growers can decide early.",
     tags: ["FastAPI", "Python", "React", "MongoDB", "Docker"],
   },
   circuitvision: {
-    order: 3,
-    badge: "Mobile", kind: "mobile", categories: ["mobile", "fullstack"],
-    desc: "A student-focused marketplace for electronics — ESP32, Raspberry Pi, and Arduino gear — with a mock wallet, role-based access, and an admin console, wrappable into a native app.",
+    order: 2, displayName: "CircuitVision", categories: ["mobile", "fullstack"], tag: "Web and mobile",
+    desc: "A student marketplace for ESP32, Raspberry Pi, and Arduino gear, with a mock wallet, roles, and an admin console. Ships as a native app through Capacitor.",
     tags: ["React", "Capacitor", "Express", "MongoDB", "JWT"],
   },
+  heyfuturejasmine: {
+    order: 3, displayName: "HeyFutureJasmine", categories: ["fullstack"], tag: "Full-stack",
+    desc: "A time capsule for two: write letters, seal them, and have them delivered on a chosen day, with reliable timed delivery even without Redis.",
+    tags: ["React", "Vite", "Express", "MongoDB", "BullMQ"],
+  },
   itlec: {
-    order: 4,
-    displayName: "ITPathfinder",
-    badge: "Full-Stack", kind: "fullstack", categories: ["fullstack"],
-    desc: "An AI career-guidance platform with personalized IT recommendations, gamified learning tracks, and AI feedback — built as a Yarn-workspaces monorepo.",
+    order: 4, displayName: "ITPathfinder", categories: ["fullstack"], tag: "Full-stack",
+    desc: "AI career guidance for IT students: personalised recommendations, gamified learning tracks, and AI feedback, in a Yarn-workspaces monorepo.",
     tags: ["Next.js", "Express", "Prisma", "PostgreSQL", "TypeScript"],
   },
   schedease: {
-    order: 5,
-    displayName: "SchedEase",
-    badge: "Full-Stack", kind: "fullstack", categories: ["fullstack"],
-    desc: "An automated class-and-room scheduling system for academic institutions, with role-based dashboards for administrators, instructors, and students.",
+    order: 5, displayName: "SchedEase", categories: ["fullstack"], tag: "Full-stack",
+    desc: "Automated class and room scheduling for schools, with dashboards for administrators, instructors, and students.",
     tags: ["React", "TypeScript", "Express", "MySQL", "JWT"],
   },
   himighub: {
-    order: 6,
-    displayName: "HimigHub",
-    badge: "Full-Stack", kind: "fullstack", categories: ["fullstack"],
-    desc: "A music-focused web platform (himig = melody) with a dedicated Node backend — exploring media sharing and a clean React front end.",
-    tags: ["React", "Node", "Express", "JavaScript"],
+    order: 6, displayName: "HimigHub", categories: ["fullstack"], tag: "Full-stack",
+    desc: "A music platform (himig means melody) with its own Node back end for sharing and playback.",
+    tags: ["React", "Node", "Express"],
   },
   graphicore: {
-    order: 7,
-    badge: "Web App", kind: "fullstack", categories: ["fullstack"],
-    desc: "A browser-based graphics / image-editing tool built in vanilla JavaScript — canvas rendering, tools, and a lightweight UI with no framework.",
-    tags: ["JavaScript", "Canvas", "HTML", "CSS"],
+    order: 7, displayName: "Graphicore", categories: ["fullstack"], tag: "Web app",
+    desc: "A browser image editor in vanilla JavaScript: canvas rendering, tools, and a light UI with no framework.",
+    tags: ["JavaScript", "Canvas"],
   },
 };
 
-// Repos to hide: coursework, backups, and older duplicates.
+// Working live sites, keyed like CURATED. Checked by hand: only list URLs that load.
+const LIVE = {
+  heyfuturejasmine: "https://heyfuturejasmine-web.onrender.com",
+};
+
+// Shown as big rows at the top of Work, so left out of the list below.
+const FEATURED = new Set(["heyfuturejasmine"]);
+
+// Private projects with a live site. They can't come from the API.
+const EXTRA = [{
+  name: "Lumen School", url: "https://lumen-school.onrender.com", live: true, isPrivate: true,
+  desc: "A learning and assessment platform for a school: lessons, quizzes and exams, results with pass celebrations, and uploads kept in MongoDB GridFS so it runs on free hosting. The first load can take half a minute while the free server wakes up.",
+  tag: "Full-stack", categories: ["fullstack"], language: "TypeScript", stars: 0, updated: null, order: 2.5,
+}];
+
+// Coursework, backups, older duplicates, and this site itself.
 const BLOCKLIST = new Set([
   "comprog2ndyr3rdsem", "2ndyear3rdsem", "final_sadsystem",
   "sadsystem_3-23-25", "systemanalysis", "sadsystem",
-  "itpathfinder-x",     // superseded by ITLec / ITPathfinder
-  "himighub-backend",   // shown as part of HimigHub
+  "itpathfinder-x", "himighub-backend", "portfolio", "liopauld",
 ]);
 
-// Used only if the GitHub API can't be reached. PUBLIC repos only — a
-// fallback must never render a link a visitor can't open. (graphicore is
-// still private, so it's intentionally not here; it'll appear automatically
-// from the live fetch if you make it public.)
+// Used only when the API is unreachable and nothing is cached. Public repos only.
 const FALLBACK = [
-  { name: "HeyFutureJasmine", url: "https://github.com/Liopauld/HeyFutureJasmine", language: "JavaScript", stars: 0, updated: null, ...CURATED.heyfuturejasmine },
-  { name: "ChiliScope",    url: "https://github.com/Liopauld/chiliscope",    language: "TypeScript", stars: 0, updated: null, ...CURATED.chiliscope },
-  { name: "CircuitVision", url: "https://github.com/Liopauld/CircuitVision", language: "JavaScript", stars: 0, updated: null, ...CURATED.circuitvision },
-  { name: "ITPathfinder",  url: "https://github.com/Liopauld/ITLec",         language: "TypeScript", stars: 0, updated: null, ...CURATED.itlec },
-  { name: "SchedEase",     url: "https://github.com/Liopauld/schedease",     language: "TypeScript", stars: 0, updated: null, ...CURATED.schedease },
-  { name: "HimigHub",      url: "https://github.com/Liopauld/HimigHub",      language: "JavaScript", stars: 0, updated: null, ...CURATED.himighub },
-];
-
-const SKILLS = [
-  "JavaScript", "TypeScript", "React", "Next.js",
-  "Node / Express", "Python / FastAPI", "MongoDB",
-  "PostgreSQL", "MySQL", "Prisma", "Tailwind CSS",
-  "Docker", "Capacitor", "Machine Learning",
-];
-
-// GitHub-style language colors for the little dot on each card.
-const LANG_COLORS = {
-  JavaScript: "#f1e05a", TypeScript: "#3178c6", Python: "#3572A5",
-  PHP: "#4F5D95", HTML: "#e34c26", CSS: "#563d7c", "Jupyter Notebook": "#DA5B0B",
-  Dockerfile: "#384d54", Shell: "#89e051", Hack: "#878787",
-};
+  ["ChiliScope", "chiliscope", "TypeScript"],
+  ["CircuitVision", "CircuitVision", "JavaScript"],
+  ["HeyFutureJasmine", "HeyFutureJasmine", "JavaScript"],
+  ["ITLec", "ITLec", "TypeScript"],
+  ["schedease", "schedease", "TypeScript"],
+  ["HimigHub", "HimigHub", "JavaScript"],
+].map(([name, slug, language]) => ({
+  name, html_url: `https://github.com/${GH_USER}/${slug}`, language,
+  description: "", fork: false, archived: false, stargazers_count: 0, pushed_at: null,
+}));
 
 /* ---------------------------------------------------------------
-   Fetch + normalize
+   Data
 ----------------------------------------------------------------*/
-async function fetchRepos() {
-  const res = await fetch(
-    `https://api.github.com/users/${GH_USER}/repos?per_page=100&sort=pushed`,
-    { headers: { Accept: "application/vnd.github+json" } }
-  );
-  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
-  return res.json();
-}
-
-/* Cache the raw API response in localStorage so reloads are instant and a
-   rate-limit / offline blip still shows real data instead of the static
-   fallback. */
 const CACHE_KEY = `gh-repos:${GH_USER}`;
-const CACHE_TTL = 60 * 60 * 1000; // 1 hour
+const CACHE_TTL = 60 * 60 * 1000;
 
 function readCache() {
   try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return null;
-    const { at, data } = JSON.parse(raw);
-    if (!Array.isArray(data)) return null;
-    return { data, fresh: Date.now() - at < CACHE_TTL };
+    const { at, data } = JSON.parse(localStorage.getItem(CACHE_KEY) || "null") || {};
+    return Array.isArray(data) ? { data, fresh: Date.now() - at < CACHE_TTL } : null;
   } catch {
     return null;
   }
 }
 
 function writeCache(data) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data }));
-  } catch {
-    /* storage full or unavailable — non-fatal */
-  }
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), data })); } catch { /* non-fatal */ }
 }
 
-// Turn raw API repos into the shape the renderer wants.
+async function fetchRepos() {
+  const res = await fetch(`https://api.github.com/users/${GH_USER}/repos?per_page=100&sort=pushed`, {
+    headers: { Accept: "application/vnd.github+json" },
+  });
+  if (!res.ok) throw new Error(`GitHub API ${res.status}`);
+  return res.json();
+}
+
 function buildProjects(raw) {
-  const projects = raw
-    .filter((r) => !r.fork && !r.archived && !BLOCKLIST.has(r.name.toLowerCase()))
+  return raw
+    .filter((r) => !r.fork && !r.archived && !BLOCKLIST.has(String(r.name).toLowerCase())
+      && !FEATURED.has(String(r.name).toLowerCase()))
     .map((r) => {
-      const c = CURATED[r.name.toLowerCase()] || {};
-      const hasDesc = c.desc || (r.description && r.description.trim());
-      if (!hasDesc) return null; // skip low-signal, description-less repos
+      const key = String(r.name).toLowerCase();
+      const c = CURATED[key] || {};
+      const desc = c.desc || (r.description || "").trim();
+      if (!desc) return null; // skip repos with nothing to say
       return {
         name: c.displayName || r.name,
         url: r.html_url,
-        homepage: r.homepage && r.homepage.trim() ? r.homepage : null,
-        desc: c.desc || r.description,
-        badge: c.badge || (r.language || "Code"),
-        kind: c.kind || "code",
+        live: LIVE[key] || (r.homepage && /^https:\/\//.test(r.homepage) ? r.homepage : null),
+        desc,
+        tag: c.tag || "",
         categories: c.categories || [],
         tags: c.tags || (r.language ? [r.language] : []),
         language: r.language,
-        stars: r.stargazers_count,
+        stars: r.stargazers_count || 0,
         updated: r.pushed_at,
-        order: c.order != null ? c.order : 999,
-        featured: c.order != null,
+        order: c.order ?? 999,
       };
     })
-    .filter(Boolean);
-
-  // Featured first (by curated order), then everything else by recency.
-  projects.sort((a, b) => {
-    if (a.featured !== b.featured) return a.featured ? -1 : 1;
-    if (a.featured && b.featured) return a.order - b.order;
-    return new Date(b.updated || 0) - new Date(a.updated || 0);
-  });
-  return projects;
+    .filter(Boolean)
+    .concat(EXTRA)
+    .sort((a, b) => a.order - b.order || new Date(b.updated || 0) - new Date(a.updated || 0));
 }
 
 /* ---------------------------------------------------------------
-   Render
+   Render (all repo text is escaped: it comes from the network)
 ----------------------------------------------------------------*/
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (ch) => (
+  { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]
+));
+
 function relTime(iso) {
   if (!iso) return "";
-  const d = (Date.now() - new Date(iso)) / 86400000; // days
-  if (d < 1) return "updated today";
-  if (d < 30) return `updated ${Math.round(d)}d ago`;
-  if (d < 365) return `updated ${Math.round(d / 30)}mo ago`;
-  return `updated ${Math.round(d / 365)}y ago`;
+  const d = (Date.now() - new Date(iso)) / 86400000;
+  if (d < 1) return "Updated today";
+  if (d < 30) return `Updated ${Math.round(d)}d ago`;
+  if (d < 365) return `Updated ${Math.round(d / 30)}mo ago`;
+  return `Updated ${Math.round(d / 365)}y ago`;
 }
 
-function renderProjects(projects) {
-  const grid = document.getElementById("projectGrid");
-  grid.innerHTML = projects.map((p) => {
-    const dot = LANG_COLORS[p.language] || "#8b94a7";
+function renderRepos(projects) {
+  const list = document.getElementById("repoList");
+  if (!projects.length) {
+    list.innerHTML = `<li class="repo repo--loading"><span>No public projects to show right now.</span></li>`;
+    return;
+  }
+  list.innerHTML = projects.map((p) => {
+    const primary = p.live ? (p.live === true ? p.url : p.live) : p.url;
     const meta = [
-      p.language ? `<span class="card__meta-item"><span class="lang-dot" style="background:${dot}"></span>${p.language}</span>` : "",
-      p.stars > 0 ? `<span class="card__meta-item">★ ${p.stars}</span>` : "",
-      p.updated ? `<span class="card__meta-item">${relTime(p.updated)}</span>` : "",
-    ].filter(Boolean).join("");
-    const live = p.homepage
-      ? `<a class="card__demo" href="${p.homepage}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Live ↗</a>` : "";
+      p.live ? `<span class="repo__live">Live site</span>` : "",
+      p.isPrivate ? `<span>Code is private</span>` : "",
+      p.tag ? `<span class="repo__tag">${esc(p.tag)}</span>` : "",
+      p.language ? `<span class="lang">${esc(p.language)}</span>` : "",
+      p.stars > 0 ? `<span>★ ${esc(p.stars)}</span>` : "",
+      p.updated ? `<span>${esc(relTime(p.updated))}</span>` : "",
+    ].join("");
     return `
-    <a class="card" href="${p.url}" target="_blank" rel="noopener"
-       data-categories="${p.categories.join(" ")}">
-      <div class="card__top">
-        <span class="card__badge" data-kind="${p.kind}">${p.badge}</span>
-        <span class="card__link" aria-hidden="true">↗</span>
-      </div>
-      <h3 class="card__title">${p.name}</h3>
-      <p class="card__desc">${p.desc}</p>
-      <div class="card__tags">
-        ${p.tags.map((t) => `<span class="tag">${t}</span>`).join("")}
-      </div>
-      <div class="card__meta">${meta}${live}</div>
-    </a>`;
+      <li class="repo" data-categories="${esc(p.categories.join(" "))}">
+        <a class="repo__link" href="${esc(primary)}" target="_blank" rel="noopener">
+          <span class="repo__name">${esc(p.name)}</span>
+          <span class="repo__desc">${esc(p.desc)}</span>
+          <span class="repo__meta">${meta}</span>
+          <span class="repo__go" aria-hidden="true">↗</span>
+        </a>
+        ${p.live && !p.isPrivate ? `<a class="repo__code" href="${esc(p.url)}" target="_blank" rel="noopener" aria-label="${esc(p.name)} code on GitHub">Code ↗</a>` : ""}
+      </li>`;
   }).join("");
-
-  grid.querySelectorAll(".card").forEach((card) => {
-    card.addEventListener("pointermove", (e) => {
-      const r = card.getBoundingClientRect();
-      card.style.setProperty("--mx", `${e.clientX - r.left}px`);
-      card.style.setProperty("--my", `${e.clientY - r.top}px`);
-    });
-  });
-}
-
-function renderSkills() {
-  document.getElementById("skills-grid").innerHTML = SKILLS
-    .map((s) => `<div class="skill"><span class="skill__dot"></span>${s}</div>`)
-    .join("");
-}
-
-function renderStats({ repoCount, langCount, featuredCount }) {
-  const set = (id, n) => {
-    const el = document.getElementById(id);
-    if (el) el.dataset.count = n;
-  };
-  set("statRepos", repoCount);
-  set("statLangs", langCount);
-  set("statFeatured", featuredCount);
+  applyFilter(currentFilter);
 }
 
 function setSourceNote(text, isError = false) {
@@ -248,120 +200,228 @@ function setSourceNote(text, isError = false) {
 /* ---------------------------------------------------------------
    Interactions
 ----------------------------------------------------------------*/
-function setupFilters() {
-  const chips = document.querySelectorAll(".chip");
-  chips.forEach((chip) => {
-    chip.addEventListener("click", () => {
-      chips.forEach((c) => c.classList.remove("is-active"));
-      chip.classList.add("is-active");
-      const filter = chip.dataset.filter;
-      document.querySelectorAll(".card").forEach((card) => {
-        const cats = card.dataset.categories.split(" ");
-        const show = filter === "all" || cats.includes(filter);
-        card.classList.toggle("is-hidden", !show);
-      });
-    });
+let currentFilter = "all";
+
+function applyFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll("#repoList .repo[data-categories]").forEach((row) => {
+    const cats = row.dataset.categories.split(" ");
+    row.hidden = !(filter === "all" || cats.includes(filter));
   });
 }
 
-function setupReveal() {
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        io.unobserve(entry.target);
-      }
+function setupFilters() {
+  const chips = document.querySelectorAll(".chip");
+  chips.forEach((chip) => chip.addEventListener("click", () => {
+    chips.forEach((c) => {
+      const on = c === chip;
+      c.classList.toggle("is-active", on);
+      c.setAttribute("aria-pressed", String(on));
     });
-  }, { threshold: 0.12 });
-  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+    applyFilter(chip.dataset.filter);
+  }));
 }
 
-function setupNav() {
-  const nav = document.getElementById("nav");
-  const bar = document.getElementById("scrollProgress");
-  const onScroll = () => {
-    const y = window.scrollY;
-    nav.classList.toggle("is-scrolled", y > 24);
-    if (bar) {
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      bar.style.width = `${max > 0 ? (y / max) * 100 : 0}%`;
-    }
-  };
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll, { passive: true });
-  onScroll();
-}
-
-// Light/dark toggle. Persists choice in localStorage, defaults to the OS theme.
 function setupTheme() {
   const root = document.documentElement;
-  const toggle = document.getElementById("themeToggle");
-  const icon = document.getElementById("themeIcon");
+  const btn = document.getElementById("themeToggle");
+  const label = btn?.querySelector(".toggle__label");
   const meta = document.getElementById("themeColorMeta");
-  const COLORS = { dark: "#0a0b0f", light: "#f7f8fc" };
-
-  const saved = localStorage.getItem("theme");
-  const prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
-  let theme = saved || (prefersLight ? "light" : "dark");
+  const COLORS = { light: "#f4ead9", dark: "#16130f" };
 
   const apply = (t) => {
     root.setAttribute("data-theme", t);
-    if (icon) icon.textContent = t === "light" ? "☀️" : "🌙";
-    if (meta) meta.setAttribute("content", COLORS[t]);
+    btn?.setAttribute("aria-pressed", String(t === "dark"));
+    btn?.setAttribute("aria-label", t === "dark" ? "Switch to light mode" : "Switch to dark mode");
+    if (label) label.textContent = t === "dark" ? "Light" : "Dark";
+    meta?.setAttribute("content", COLORS[t]);
   };
-  apply(theme);
+  apply(root.getAttribute("data-theme") === "dark" ? "dark" : "light");
 
-  toggle?.addEventListener("click", () => {
-    theme = theme === "light" ? "dark" : "light";
-    localStorage.setItem("theme", theme);
-    apply(theme);
+  btn?.addEventListener("click", () => {
+    const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    try { localStorage.setItem("theme", next); } catch { /* non-fatal */ }
+    apply(next);
+  });
+
+  // Follow the OS setting until the visitor picks one themselves.
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", (e) => {
+    let saved = null;
+    try { saved = localStorage.getItem("theme"); } catch { /* ignore */ }
+    if (!saved) apply(e.matches ? "dark" : "light");
   });
 }
 
-// Hamburger menu for narrow screens.
-function setupMobileNav() {
-  const btn = document.getElementById("navToggle");
-  const links = document.getElementById("navLinks");
-  if (!btn || !links) return;
+function setupMenu() {
+  const btn = document.getElementById("menuToggle");
+  const nav = document.getElementById("nav");
+  if (!btn || !nav) return;
 
-  const setOpen = (open) => {
-    links.classList.toggle("is-open", open);
-    btn.classList.toggle("is-open", open);
+  const setOpen = (open, returnFocus = false) => {
+    nav.classList.toggle("is-open", open);
     btn.setAttribute("aria-expanded", String(open));
-    btn.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+    if (open) nav.querySelector("a")?.focus();
+    else if (returnFocus) btn.focus();
   };
 
-  btn.addEventListener("click", () => setOpen(!links.classList.contains("is-open")));
-  links.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") setOpen(false); });
+  btn.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
+  nav.querySelectorAll("a").forEach((a) => a.addEventListener("click", () => setOpen(false)));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && nav.classList.contains("is-open")) setOpen(false, true);
+  });
+  document.addEventListener("click", (e) => {
+    if (nav.classList.contains("is-open") && !nav.contains(e.target) && !btn.contains(e.target)) setOpen(false);
+  });
 }
 
-// Highlights the nav link whose section is currently in view.
+function setupHeader() {
+  const top = document.getElementById("top");
+  const onScroll = () => top.classList.toggle("is-scrolled", window.scrollY > 8);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  onScroll();
+}
+
+// Underline the nav link for the section in view.
 function setupScrollSpy() {
   const links = new Map(
-    [...document.querySelectorAll('.nav__links a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
+    [...document.querySelectorAll('.nav a[href^="#"]')].map((a) => [a.getAttribute("href").slice(1), a])
   );
   const sections = [...links.keys()].map((id) => document.getElementById(id)).filter(Boolean);
-  if (!sections.length) return;
-
+  if (!sections.length || !("IntersectionObserver" in window)) return;
   const io = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
-      links.forEach((a) => a.classList.remove("is-active"));
-      links.get(entry.target.id)?.classList.add("is-active");
+      links.forEach((a) => { a.classList.remove("is-active"); a.removeAttribute("aria-current"); });
+      const a = links.get(entry.target.id);
+      a?.classList.add("is-active");
+      a?.setAttribute("aria-current", "location");
     });
   }, { rootMargin: "-45% 0px -50% 0px" });
   sections.forEach((s) => io.observe(s));
 }
 
-// Copy email to clipboard with a transient "Copied!" state.
+// Gentle parallax: far layers move slower than near ones while a scene is on screen.
+function setupParallax() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const scenes = [...document.querySelectorAll(".scene, .case__art")];
+  if (!scenes.length) return;
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const vh = window.innerHeight;
+    scenes.forEach((scene) => {
+      const r = scene.getBoundingClientRect();
+      if (r.bottom < 0 || r.top > vh) return;
+      const p = (r.top + r.height / 2 - vh / 2) / vh; // about -1..1 around the middle
+      scene.querySelectorAll(".sun").forEach((el) => { el.style.translate = `0 ${(p * 40).toFixed(1)}px`; });
+      scene.querySelectorAll(".layer--far, .case__art .layer").forEach((el) => { el.style.translate = `0 ${(p * 22).toFixed(1)}px`; });
+      scene.querySelectorAll(".layer--mtn").forEach((el) => { el.style.translate = `0 ${(p * 30).toFixed(1)}px`; });
+      scene.querySelectorAll(".layer--mid").forEach((el) => { el.style.translate = `0 ${(p * 10).toFixed(1)}px`; });
+    });
+  };
+  const onScroll = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll);
+  update();
+}
+
+// Section headings: draw the brush line and raise the kanji when they come into view.
+function setupReveal() {
+  const heads = document.querySelectorAll(".section__head");
+  if (!("IntersectionObserver" in window)) { heads.forEach((h) => h.classList.add("is-in")); return; }
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("is-in"); io.unobserve(e.target); } });
+  }, { threshold: 0.4 });
+  heads.forEach((h) => io.observe(h));
+}
+
+// A small burst of maple leaves from any button that gets clicked.
+function setupBurst() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".btn, .tag-link, .chip, .repo__code");
+    if (!btn) return;
+    const box = btn.getBoundingClientRect();
+    const x = e.clientX || box.left + box.width / 2;
+    const y = e.clientY || box.top + box.height / 2;
+    const frag = document.createDocumentFragment();
+    const made = [];
+    for (let i = 0; i < 9; i++) {
+      const leaf = document.createElement("span");
+      const a = (Math.PI * 2 * i) / 9 + Math.random() * 0.5;
+      const d = 40 + Math.random() * 50;
+      leaf.className = "burst";
+      leaf.setAttribute("aria-hidden", "true");
+      leaf.style.left = `${x}px`;
+      leaf.style.top = `${y}px`;
+      leaf.style.setProperty("--bx", `${(Math.cos(a) * d).toFixed(0)}px`);
+      leaf.style.setProperty("--by", `${(Math.sin(a) * d + 20).toFixed(0)}px`);
+      leaf.style.setProperty("--br", `${Math.round(Math.random() * 540 - 270)}deg`);
+      frag.appendChild(leaf);
+      made.push(leaf);
+    }
+    document.body.appendChild(frag);
+    setTimeout(() => made.forEach((l) => l.remove()), 800);
+  });
+}
+
+// Red progress line along the top of the page.
+function setupProgress() {
+  const bar = document.querySelector(".progress");
+  if (!bar) return;
+  let ticking = false;
+  const update = () => {
+    ticking = false;
+    const max = document.documentElement.scrollHeight - innerHeight;
+    bar.style.setProperty("--p", max > 0 ? (scrollY / max).toFixed(4) : 0);
+  };
+  addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+}
+
+// A small red sun that trails the mouse and swells over anything clickable.
+function setupCursor() {
+  const sun = document.querySelector(".cursor-sun");
+  if (!sun || !matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  let x = 0, y = 0, cx = 0, cy = 0, running = false;
+  const loop = () => {
+    cx += (x - cx) * 0.18;
+    cy += (y - cy) * 0.18;
+    sun.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px)`;
+    if (Math.abs(x - cx) + Math.abs(y - cy) > 0.3) requestAnimationFrame(loop);
+    else running = false;
+  };
+  addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    x = e.clientX; y = e.clientY;
+    sun.classList.add("is-on");
+    sun.classList.toggle("is-big", !!e.target.closest("a, button"));
+    if (!running) { running = true; requestAnimationFrame(loop); }
+  }, { passive: true });
+  document.addEventListener("pointerleave", () => sun.classList.remove("is-on"));
+}
+
+// Project cards lean toward the mouse.
+function setupTilt() {
+  if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".case").forEach((card) => {
+    card.addEventListener("pointermove", (e) => {
+      const r = card.getBoundingClientRect();
+      const px = (e.clientX - r.left) / r.width - 0.5;
+      const py = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty("--ry", `${(px * 5).toFixed(2)}deg`);
+      card.style.setProperty("--rx", `${(-py * 5).toFixed(2)}deg`);
+    });
+    card.addEventListener("pointerleave", () => { card.style.removeProperty("--rx"); card.style.removeProperty("--ry"); });
+  });
+}
+
 function setupCopyEmail() {
   const btn = document.getElementById("copyEmail");
   const label = document.getElementById("copyEmailLabel");
   if (!btn || !label) return;
   const email = btn.dataset.email;
   const original = label.textContent;
-
   btn.addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(email);
@@ -369,94 +429,57 @@ function setupCopyEmail() {
       window.location.href = `mailto:${email}`;
       return;
     }
-    label.textContent = "Copied to clipboard ✓";
+    label.textContent = "Copied to clipboard";
     btn.classList.add("is-copied");
     setTimeout(() => {
       label.textContent = original;
       btn.classList.remove("is-copied");
-    }, 1600);
+    }, 1800);
   });
-}
-
-// Animates any .stat__num once it scrolls into view, reading its data-count.
-function animateCounter(el) {
-  const target = +el.dataset.count || 0;
-  const dur = 1100, start = performance.now();
-  const tick = (now) => {
-    const t = Math.min((now - start) / dur, 1);
-    el.textContent = Math.round((1 - Math.pow(1 - t, 3)) * target);
-    if (t < 1) requestAnimationFrame(tick);
-  };
-  requestAnimationFrame(tick);
-}
-function setupCounters() {
-  const io = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      animateCounter(entry.target);
-      io.unobserve(entry.target);
-    });
-  }, { threshold: 0.5 });
-  document.querySelectorAll(".stat__num").forEach((s) => io.observe(s));
 }
 
 /* ---------------------------------------------------------------
    Init
 ----------------------------------------------------------------*/
-// Render one batch of raw API repos: cards, stats, and source note.
-function paint(raw, note) {
-  const projects = buildProjects(raw);
-  const owned = raw.filter((r) => !r.fork && !r.archived);
-  const langs = new Set(owned.map((r) => r.language).filter(Boolean));
-  renderStats({
-    repoCount: owned.length,
-    langCount: langs.size,
-    featuredCount: projects.filter((p) => p.featured).length,
-  });
-  renderProjects(projects);
-  setSourceNote(note || `Live from GitHub · @${GH_USER} · ${projects.length} projects`);
-  return projects;
-}
-
-async function init() {
-  renderSkills();
-  setupFilters();
-  setupNav();
-  setupTheme();
-  setupMobileNav();
-  setupScrollSpy();
-  setupCopyEmail();
-  document.getElementById("year").textContent = new Date().getFullYear();
-
-  // Show cached repos immediately (if any), then refresh from the network.
+async function loadRepos() {
   const cached = readCache();
-  let painted = false;
   if (cached) {
-    paint(cached.data, cached.fresh ? null : `Cached · @${GH_USER} · refreshing…`);
-    painted = true;
+    renderRepos(buildProjects(cached.data));
+    setSourceNote(`Fetched from github.com/${GH_USER}${cached.fresh ? "" : ", refreshing…"}`);
+    if (cached.fresh) return;
   }
-
   try {
     const raw = await fetchRepos();
     writeCache(raw);
-    paint(raw);
-  } catch (err) {
-    if (!painted) {
-      // No network AND no cache — fall back to the static snapshot.
-      const projects = FALLBACK.map((p) => ({ ...p, featured: true, categories: p.categories || [], tags: p.tags || [] }));
-      renderStats({ repoCount: 13, langCount: 3, featuredCount: FALLBACK.length });
-      renderProjects(projects);
-      setSourceNote("Showing a cached snapshot — GitHub API was unreachable.", true);
-    } else if (!cached.fresh) {
-      setSourceNote(`Showing cached data — GitHub API was unreachable.`, true);
+    const projects = buildProjects(raw);
+    renderRepos(projects);
+    setSourceNote(`Live from github.com/${GH_USER} · ${projects.length} public projects`);
+  } catch {
+    if (cached) {
+      setSourceNote("Showing saved data: GitHub couldn't be reached just now.", true);
     } else {
-      setSourceNote(`Live from GitHub · @${GH_USER} · cached`);
+      renderRepos(buildProjects(FALLBACK));
+      setSourceNote("Showing a saved list: GitHub couldn't be reached just now.", true);
     }
   }
+}
 
-  // These depend on rendered content, so run them last.
+function init() {
+  setupTheme();
+  setupMenu();
+  setupHeader();
+  setupScrollSpy();
+  setupFilters();
+  setupCopyEmail();
+  setupParallax();
   setupReveal();
-  setupCounters();
+  setupBurst();
+  setupProgress();
+  setupCursor();
+  setupTilt();
+  const year = document.getElementById("year");
+  if (year) year.textContent = new Date().getFullYear();
+  loadRepos();
 }
 
 document.addEventListener("DOMContentLoaded", init);
